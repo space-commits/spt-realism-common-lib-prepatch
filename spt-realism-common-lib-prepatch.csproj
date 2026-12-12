@@ -8,6 +8,8 @@
     <LangVersion>latest</LangVersion>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <Nullable>enable</Nullable>
+    <!-- tools\ and build\ hold the patched reference tooling, not part of the patcher. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools\**;build\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <Target Name="Build Cleanup" AfterTargets="Build">
@@ -19,11 +21,11 @@
        which would load Assembly-CSharp before it is patched. -->
   <ItemGroup>
     <Reference Include="Mono.Cecil">
-      <HintPath>F:\SP EFT\SPT-41X\BepInEx\core\Mono.Cecil.dll</HintPath>
+      <HintPath>$(BepInExDir)core\Mono.Cecil.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="BepInEx">
-      <HintPath>F:\SP EFT\SPT-41X\BepInEx\core\BepInEx.dll</HintPath>
+      <HintPath>$(BepInExDir)core\BepInEx.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
@@ -33,8 +35,8 @@
     <Compile Include="..\spt-realism-common-lib-schema\src\**\*.cs" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <Target Name="PostBuildCopy" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="F:\SP EFT\SPT-41X\BepInEx\patchers" />
+  <Target Name="PostBuildCopy" AfterTargets="Build" Condition="'$(DeployToSpt)' == 'true'">
+    <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="$(BepInExDir)patchers" />
   </Target>
 
 </Project>
