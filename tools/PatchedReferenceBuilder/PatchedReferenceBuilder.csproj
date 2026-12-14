@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Dev tool, not a mod. Runs our BepInEx preloader patchers on a copy of Assembly-CSharp and writes the result to
+       spt-realism-common-lib-prepatch/References, so plugins can compile against the fields the patchers add. Run it via
+       tools/Update-PatchedReference.ps1. net10.0 because the patchers target netstandard2.1. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- The game's own copies, so patchers see the exact Cecil and BepInEx types they were built against. -->
+  <ItemGroup>
+    <Reference Include="Mono.Cecil">
+      <HintPath>$(BepInExDir)core\Mono.Cecil.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExDir)core\BepInEx.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

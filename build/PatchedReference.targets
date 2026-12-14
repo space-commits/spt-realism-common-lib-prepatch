@@ -1,0 +1,44 @@
+<Project>
+
+  <!-- Generates $(PatchedRefPath) before reference resolution: builds the prepatcher, then runs PatchedReferenceBuilder
+       on the game's Assembly-CSharp. Re-runs only when the prepatcher, the game's assembly or the tool changes.
+       Import it in one project only (spt-realism-common-lib); the other client mods build that first. -->
+
+  <PropertyGroup>
+    <RealismPrepatchProject>$(MSBuildThisFileDirectory)..\spt-realism-common-lib-prepatch.csproj</RealismPrepatchProject>
+    <RealismRefBuilderDir>$(MSBuildThisFileDirectory)..\tools\PatchedReferenceBuilder\</RealismRefBuilderDir>
+    <RealismRefBuilderProject>$(RealismRefBuilderDir)PatchedReferenceBuilder.csproj</RealismRefBuilderProject>
+    <RealismDotnet>$(DOTNET_HOST_PATH)</RealismDotnet>
+    <RealismDotnet Condition="'$(RealismDotnet)' == ''">dotnet</RealismDotnet>
+  </PropertyGroup>
+
+  <!-- Gets the prepatcher restored and built first, with the same settings as this project. Not referenced, not copied,
+       and not passed on to projects that reference this one. -->
+  <ItemGroup>
+    <ProjectReference Include="$(RealismPrepatchProject)" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="_RealismResolvePatchedRefInputs" DependsOnTargets="CheckSptDir;ResolveProjectReferences">
+    <MSBuild Projects="$(RealismPrepatchProject)" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier">
+      <Output TaskParameter="TargetOutputs" PropertyName="RealismPrepatchDll" />
+    </MSBuild>
+    <ItemGroup>
+      <_RealismRefBuilderSources Include="$(RealismRefBuilderDir)*.cs;$(RealismRefBuilderProject)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="GenerateRealismPatchedReference"
+          BeforeTargets="ResolveAssemblyReferences"
+          DependsOnTargets="_RealismResolvePatchedRefInputs"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="$(RealismPrepatchDll);$(ManagedDir)Assembly-CSharp.dll;@(_RealismRefBuilderSources)"
+          Outputs="$(PatchedRefPath)">
+    <!-- Built out of process: the tool is net10.0 and only ever built from here. -->
+    <Exec Command="&quot;$(RealismDotnet)&quot; build &quot;$(RealismRefBuilderProject)&quot; -c Release -nologo -v q &quot;-p:SptDir=$(SptDir.TrimEnd('\'))&quot;" />
+    <MSBuild Projects="$(RealismRefBuilderProject)" Targets="GetTargetPath" Properties="Configuration=Release">
+      <Output TaskParameter="TargetOutputs" PropertyName="RealismRefBuilderDll" />
+    </MSBuild>
+    <Exec Command="&quot;$(RealismDotnet)&quot; &quot;$(RealismRefBuilderDll)&quot; --managed &quot;$(ManagedDir.TrimEnd('\'))&quot; --out &quot;$(PatchedRefPath)&quot; --patcher &quot;$(RealismPrepatchDll)&quot;" />
+  </Target>
+
+</Project>
